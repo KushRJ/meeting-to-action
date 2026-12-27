@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting-to-Action — Transcript to Decisions, Actions &amp; Minutes</title>
+<meta name="description" content="Paste a meeting transcript and extract decisions, owned action items with due dates, open questions and risks — entirely in your browser. By Kush Jain.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <p class="eyebrow">Kush Jain · Data Scientist, production GenAI</p>
+    <h1>Meeting-to-<span class="accent">Action</span></h1>
+    <p class="lede">Paste a meeting transcript and get attendees, decisions, owned action items with resolved due dates, open questions and risks — then export minutes, a CSV, or a follow-up email.</p>
+    <p class="badge" role="note">Transparent rule / NLP-pattern extraction — not an LLM, no API keys, no network calls</p>
+    <p class="privacy-note"><strong>Private by design:</strong> your transcript never leaves this browser. There is no backend, no analytics, no external fonts or CDNs — extraction runs locally and exports are generated on your device.</p>
+    <nav aria-label="Project links">
+      <a href="https://github.com/KushRJ/meeting-to-action">GitHub repository</a>
+      <a href="https://kushrj.github.io">Portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="input-heading">
+    <h2 id="input-heading">1 · Add a transcript</h2>
+    <div class="meta-grid">
+      <div>
+        <label for="meeting-title">Meeting title</label>
+        <input type="text" id="meeting-title" value="Team meeting" autocomplete="off">
+      </div>
+      <div>
+        <label for="meeting-date">Meeting date <span class="hint">(resolves “by Friday”, “tomorrow”, “EOD”…)</span></label>
+        <input type="date" id="meeting-date">
+      </div>
+    </div>
+
+    <label for="transcript-input">Transcript <span class="hint">— one speaker per line, like <code>Priya Sharma: I'll send the report by Friday.</code></span></label>
+    <textarea id="transcript-input" rows="11" spellcheck="false" placeholder="Priya Sharma: We decided to go with the single-page checkout.&#10;Rohan Mehta: I'll fix the payment bug by Friday.&#10;Ananya Iyer: I am blocked by the sandbox being down."></textarea>
+
+    <div class="actions">
+      <button type="button" class="primary" id="extract">Extract decisions &amp; actions</button>
+      <button type="button" id="clear-all">Clear</button>
+    </div>
+
+    <div class="samples-row">
+      <p class="samples-label" id="samples-label">Or load a bundled fictional sample:</p>
+      <div class="actions" role="group" aria-labelledby="samples-label">
+        <button type="button" data-sample="standup">Product standup</button>
+        <button type="button" data-sample="onboarding">Client onboarding call</button>
+        <button type="button" data-sample="ops-review">Ops review</button>
+      </div>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="warning" class="warning" role="status" aria-live="polite" hidden></p>
+    <p id="error" class="error" role="alert" aria-live="assertive" hidden></p>
+  </section>
+
+  <section class="panel" aria-labelledby="dashboard-heading">
+    <h2 id="dashboard-heading">2 · Dashboard</h2>
+    <div id="dashboard-empty" class="empty">
+      <p>Nothing extracted yet. Paste a transcript above or load a sample — counts by type and owner, overdue flags and completion progress will appear here.</p>
+    </div>
+    <div id="dashboard" hidden>
+      <dl class="stats" id="stats"></dl>
+      <div class="dash-grid">
+        <div>
+          <h3>Actions by owner</h3>
+          <ul class="owner-list" id="owner-list"></ul>
+        </div>
+        <div>
+          <h3>Completion</h3>
+          <div class="progress" role="progressbar" id="progress-bar" aria-label="Action items completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <p class="muted" id="progress-text">0 of 0 actions complete</p>
+          <p class="muted" id="due-flags"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="results-heading">
+    <h2 id="results-heading">3 · Extracted items</h2>
+    <p class="muted">Every item shows its confidence and the exact source line. Select <strong>Show source</strong> on any item to highlight that line in the transcript below — verify before you share.</p>
+    <div id="results-empty" class="empty">
+      <p>Summary, decisions, actions, open questions and risks will appear here after extraction.</p>
+    </div>
+
+    <div id="results" hidden>
+      <h3>Summary</h3>
+      <ul class="item-list" id="summary-list"></ul>
+
+      <h3>Decisions <span class="count" id="decisions-count"></span></h3>
+      <ul class="item-list" id="decisions-list"></ul>
+
+      <h3>Action items <span class="count" id="actions-count"></span></h3>
+      <p class="muted">Edit owner or due date inline, tick actions off, delete mistakes, or add one the patterns missed.</p>
+      <ul class="item-list actions-list" id="actions-list"></ul>
+      <form id="add-action-form" class="add-action">
+        <div>
+          <label for="new-task">New action</label>
+          <input type="text" id="new-task" placeholder="e.g. Send the signed contract" autocomplete="off">
+        </div>
+        <div>
+          <label for="new-owner">Owner</label>
+          <input type="text" id="new-owner" placeholder="Name" autocomplete="off">
+        </div>
+        <div>
+          <label for="new-due">Due date</label>
+          <input type="date" id="new-due">
+        </div>
+        <button type="submit">Add action</button>
+      </form>
+
+      <h3>Open questions <span class="count" id="questions-count"></span></h3>
+      <ul class="item-list" id="questions-list"></ul>
+
+      <h3>Risks &amp; blockers <span class="count" id="risks-count"></span></h3>
+      <ul class="item-list" id="risks-list"></ul>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="transcript-heading">
+    <h2 id="transcript-heading">4 · Transcript</h2>
+    <div id="transcript-empty" class="empty">
+      <p>The parsed transcript will appear here, one speaker turn per line, ready for source highlighting.</p>
+    </div>
+    <ol class="transcript" id="transcript-view" hidden></ol>
+  </section>
+
+  <section class="panel" aria-labelledby="export-heading">
+    <h2 id="export-heading">5 · Export</h2>
+    <div class="actions export-actions">
+      <button type="button" id="export-md" disabled>Download Markdown minutes</button>
+      <button type="button" id="export-csv" disabled>Download actions CSV</button>
+      <button type="button" id="copy-email" disabled>Copy follow-up email</button>
+    </div>
+    <label for="email-preview">Follow-up email draft</label>
+    <textarea id="email-preview" rows="12" readonly placeholder="Extract a meeting first — a ready-to-send follow-up email will be drafted here."></textarea>
+  </section>
+
+  <section class="panel" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works — honestly</h2>
+    <p>This demo uses <strong>transparent rule / NLP-pattern extraction</strong>: speaker-label parsing, decision phrases (“we decided…”, “going with…”), ownership patterns (“I'll…” → the speaker, “@Name…”, “assigned to…”), relative-date resolution against the meeting date, and question/risk cues. It is <strong>not an LLM</strong> and makes no network calls — which is also why every item carries a confidence score and a clickable source quote for human verification.</p>
+    <p><strong>Production upgrade path:</strong> keep this exact output contract (decisions / actions / questions / risks with source spans), swap the pattern engine for an LLM extractor with structured JSON output and span-grounding, add diarised audio transcription, calendar/task-system write-back, and an eval set of labelled transcripts. See the README for the full design and honest limitations.</p>
+  </section>
+</main>
+
+<footer class="wrap site-footer">
+  <p>Built by Kush Jain · MIT licensed · <a href="https://github.com/KushRJ/meeting-to-action">Source on GitHub</a> · <a href="https://kushrj.github.io">kushrj.github.io</a></p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
