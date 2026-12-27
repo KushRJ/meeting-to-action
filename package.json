@@ -1,0 +1,12 @@
+{
+  "name": "meeting-to-action",
+  "version": "1.0.0",
+  "description": "Meeting transcript to decisions, owned actions and minutes — transparent rule/NLP-pattern extraction, 100% client-side.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test"
+  }
+}
